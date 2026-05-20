@@ -1,0 +1,315 @@
+
+library(MASS)
+library(psych)
+library(nlme)
+library(lme4)
+library(effects)
+library(gridExtra)
+library(visreg)
+library(HH)
+library(regclass)
+library(scales)
+library(MuMIn)
+library(emmeans)
+library(lmerTest)
+library(visreg)
+library(vegan)
+library(pvclust)
+library(ggplot2)
+library(dunn.test)
+
+Full<-read.csv("C:\\Users\\kirkm\\Desktop\\Marks Folder\\WCRC\\Watershed Monitoring Network\\Caldwell Creek\\Brody Project\\Manuscript\\Analyses\\NEW HISTORIC NLCD\\EZB Caldwell New NLCD R.csv", header=TRUE, sep=",")
+head(Full)
+
+
+par(mfrow = c(2, 2))
+plot(Full$Forest....~Full$Year, pch = 16, col = "green")
+abline(lm(Full$Forest....~Full$Year), pch = 16, col = "green")
+plot(Full$Agriculture....~Full$Year, pch = 16, col = "orange")
+abline(lm(Full$Agriculture....~Full$Year), pch = 16, col = "orange")
+plot(Full$Developed....~Full$Year, pch = 16, col = "red")
+abline(lm(Full$Developed....~Full$Year), pch = 16, col = "red")
+plot(Full$Wetland....~Full$Year, pch = 16, col = "blue")
+abline(lm(Full$Wetland....~Full$Year), pch = 16, col = "blue")
+
+describeBy(Full$Developed...., Full$Year)
+#Gradual increase over time
+
+describeBy(Full$Agriculture...., Full$Year)
+#Spike in 2015-2020
+
+describeBy(Full$Forest...., Full$Year)
+#Drop in 2015-2020
+
+describeBy(Full$Wetland...., Full$Year)
+#Effect size is very small
+
+#Perform Mann-Kendall Test
+tau.result <- cor.test(Full$Forest...., Full$Year, method = "kendall")
+tau.result
+summary(lm(Developed.... ~ Year*Category, data = Full))
+
+#Calculate the trend line
+trend_line <- predict(loess(Full$Forest.... ~ Full$Year))
+ggplot() +
+  geom_point(aes(x = Full$Year, y = Full$Forest....), color = "blue") +
+  geom_line(aes(x = Full$Year, y = trend_line), color = "red") +
+  labs(x = "Year", y = "Forest Cover (%)", title = "Trend Line Plot") +
+  theme_minimal()
+
+
+#Perform Mann-Kendall Test
+tau.result2 <- cor.test(Full$Agriculture...., Full$Year, method = "kendall")
+tau.result2
+
+#Calculate the trend line
+trend_line2 <- predict(loess(Full$Agriculture.... ~ Full$Year))
+ggplot() +
+  geom_point(aes(x = Full$Year, y = Full$Agriculture....), color = "blue") +
+  geom_line(aes(x = Full$Year, y = trend_line2), color = "red") +
+  labs(x = "Year", y = "Agriculture Cover (%)", title = "Trend Line Plot") +
+  theme_minimal()
+
+#Perform Mann-Kendall Test
+tau.result22 <- cor.test(Full$Developed...., Full$Year, method = "kendall")
+tau.result22
+
+#Calculate the trend line
+trend_line2c <- predict(loess(Full$Developed.... ~ Full$Year))
+ggplot() +
+  geom_point(aes(x = Full$Year, y = Full$Developed....), color = "blue") +
+  geom_line(aes(x = Full$Year, y = trend_line2c), color = "red") +
+  labs(x = "Year", y = "Developed Cover (%)", title = "Trend Line Plot") +
+  theme_minimal()
+
+
+#Perform Mann-Kendall Test
+tau.result32 <- cor.test(Full$Wetland...., Full$Year, method = "kendall")
+tau.result32
+
+#Calculate the trend line
+trend_line2c3 <- predict(loess(Full$Wetland.... ~ Full$Year))
+ggplot() +
+  geom_point(aes(x = Full$Year, y = Full$Wetland....), color = "blue") +
+  geom_line(aes(x = Full$Year, y = trend_line2c3), color = "red") +
+  labs(x = "Year", y = "Wetland Cover (%)", title = "Trend Line Plot") +
+  theme_minimal()
+
+Subbasin.Data <- subset(Full, Category=="Subbasin",)
+tau.result31a <- cor.test(Subbasin.Data$Forest...., Subbasin.Data$Year, method = "kendall")
+tau.result31a
+
+Trib.Data <- subset(Full, Category=="Tributary",)
+tau.result31ab <- cor.test(Trib.Data$Forest...., Trib.Data$Year, method = "kendall")
+tau.result31ab
+
+Main.Data <- subset(Full, Category=="Mainstem",)
+tau.result31ab <- cor.test(Main.Data$Forest...., Main.Data$Year, method = "kendall")
+tau.result31ab
+
+
+
+
+
+Full2<-read.csv("C:\\Users\\kirkm\\Desktop\\Marks Folder\\WCRC\\Watershed Monitoring Network\\Caldwell Creek\\Brody Project\\Manuscript\\Analyses\\NEW HISTORIC NLCD\\EZB Caldwell New NLCD R2.csv", header=TRUE, sep=",")
+head(Full2)
+par(mfrow = c(2, 2))
+hist(Full2$Forest.Diff)
+hist(Full2$Ag.Diff)
+hist(Full2$Dev.Diff)
+hist(Full2$Wet.Diff)
+
+
+
+#Patterns in forest change in 5 year intervals
+gm1 <- lm(Forest.Diff ~ Period  + Category, data = Full2) 
+summary(gm1)
+emmeans(gm1, pairwise ~ Period)
+#1985-1990, 1990-1995, 1995-2000, 2000-2005, 2005-2010, 2020-2023 vs. 2015-2020
+
+#Parametric tests do not hold through; see assumptions test at the bottom of the code
+gm1a <- kruskal.test(Forest.Diff ~ Period, data = Full2)
+gm1a
+#Significanct here
+dunn.test(Full2$Forest.Diff, Full2$Period)
+
+
+gm1ab <- kruskal.test(Forest.Diff ~ Category, data = Full2)
+gm1ab
+#Not significant here
+
+par(mfrow = c(2, 2))
+boxplot(Full2$Forest.Diff ~ Full2$Period, pch = 16, col = "green", xlab = "Period", ylab = "Change in Forest Cover (%)")
+abline(h = 0, lty = 2)
+boxplot(Full2$Forest.Diff ~ Full2$Sampling.Site, pch = 16)
+boxplot(Full2$Forest.Diff ~ Full2$Category, pch = 16)
+#MAJOR DECREASES IN FOREST COVER OCCURRED FROM 2015-2020 FOR THE WATERSHED
+
+
+#Patterns in agricultural change in 5 year intervals
+gm12 <- lm(Ag.Diff ~ Period  + Category, data = Full2) 
+summary(gm12)
+emmeans(gm12, pairwise ~ Period)
+#1985-1990, 1990-1995, 1995-2000, 2000-2005, 2005-2010, 2020-2023 vs. 2015-2020
+
+
+#Parametric tests do not hold through; see assumptions test at the bottom of the code
+gm1ac <- kruskal.test(Ag.Diff ~ Period, data = Full2)
+gm1ac
+#Significanct here
+dunn.test(Full2$Ag.Diff, Full2$Period)
+
+
+gm1abc <- kruskal.test(Ag.Diff ~ Category, data = Full2)
+gm1abc
+#Not significant here
+
+
+par(mfrow = c(2, 2))
+boxplot(Full2$Ag.Diff ~ Full2$Period, pch = 16, col = "orange", xlab = "Period", ylab = "Change in Agricultural Cover (%)")
+abline(h = 0, lty = 2)
+boxplot(Full2$Ag.Diff ~ Full2$Sampling.Site, pch = 16)
+boxplot(Full2$Ag.Diff ~ Full2$Category, pch = 16)
+#MAJOR INCREASES IN AG COVER OCCURRED FROM 2015-2020 FOR THE WATERSHED
+
+
+#Patterns in developed change in 5 year intervals
+gm122 <- lm(Dev.Diff ~ Period  + Category, data = Full2) 
+summary(gm122)
+emmeans(gm122, pairwise ~ Period)
+#HIGH = 1985-1990, 2005-2010
+#LOW = 1990-1995, 2015-2020, 2020-2023
+
+#Parametric tests do not hold through; see assumptions test at the bottom of the code
+gm1ace <- kruskal.test(Dev.Diff ~ Period, data = Full2)
+gm1ace
+#Significanct here
+dunn.test(Full2$Dev.Diff, Full2$Period)
+
+
+gme1abc <- kruskal.test(Dev.Diff ~ Category, data = Full2)
+gme1abc
+#Not significant here
+
+
+par(mfrow = c(2, 2))
+boxplot(Full2$Dev.Diff ~ Full2$Period, pch = 16)
+boxplot(Full2$Dev.Diff ~ Full2$Sampling.Site, pch = 16)
+boxplot(Full2$Dev.Diff ~ Full2$Category, pch = 16)
+boxplot(Full2$Dev.Diff ~ Full2$Period, pch = 16, col = "red", xlab = "Period", ylab = "Change in Developed Cover (%)")
+abline(h = 0, lty = 2)
+
+
+
+#Patterns in wetland change in 5 year intervals
+gm132 <- lm(Wet.Diff ~ Period  + Category, data = Full2) 
+summary(gm132)
+emmeans(gm132, pairwise ~ Period)
+#1985-1990 differed due to a loss of wetlands
+
+#Patterns in Wet change in 5 year intervals
+gm122a <- lm(Wet.Diff ~ Period  + Category, data = Full2) 
+summary(gm122a)
+emmeans(gm122a, pairwise ~ Period)
+#HIGH = 1985-1990, 2005-2010
+#LOW = 1990-1995, 2015-2020, 2020-2023
+
+#Parametric tests do not hold through; see assumptions test at the bottom of the code
+gm1acew <- kruskal.test(Wet.Diff ~ Period, data = Full2)
+gm1acew
+#Significanct here
+dunn.test(Full2$Wet.Diff, Full2$Period)
+
+boxplot(Full2$Wet.Diff ~ Full2$Period, pch = 16, col = "blue", xlab = "Period", ylab = "Change in Wetland Cover (%)")
+abline(h = 0, lty = 2)
+
+par(mfrow = c(2, 2))
+boxplot(Full2$Wet.Diff ~ Full2$Period, pch = 16)
+boxplot(Full2$Wet.Diff ~ Full2$Sampling.Site, pch = 16)
+boxplot(Full2$Wet.Diff ~ Full2$Category, pch = 16)
+#SHARP DECLINE EARLY; STEADY EVER SINCE
+
+#LULC.Change.1 = 1985-1990; conversion from wetlands to development
+
+#LULC.Change.3 = 2015-2020; conversion from forested to agriculture (tail end of decreasing development trend)
+
+#ASSUMPTIONS FOR PARAMETRIC TESTS DO NOT HOLD!
+#Lets test the model assumptions
+Residuals=residuals(gm1)    
+Predicted=fitted(gm1)
+#Heteroscedasticity looks OK; some concerns about the about megaphone, but I think it is only a few outliers
+plot(Residuals~Predicted,main="Scatterplot of Residuals vs.Predicted Values", cex.lab=1.2, cey.lab=1.2, cex.axis=1.2, cey.axis=1.2, pch = 16)
+abline(0,0)
+#Histogram looks good
+hist(Residuals, breaks = 7, cex.lab=1.2, cey.lab=1.2, cex.axis=1.2, cey.axis=1.2)
+shapiro.test(Residuals)
+
+
+
+
+#OLD
+
+
+
+
+
+
+#Function for adding SE bars to the graph
+error.bar <- function(x, y, upper, lower=upper, length=0.1,...){
+  arrows(x,y+upper, x, y-lower, angle=90, code=3, length=length, ...)
+}
+
+ze_barplot <- barplot(Full$LULC.Change, beside=T , legend.text=T,col=c("blue") , ylim=c(-3,3) , ylab="Watershed-scale LULC Change from 01-21 (%)", xlab = "LULC Category")
+error.bar(ze_barplot, Full$LULC.Change, (Full$SE*2))
+abline(h = 0, lwd = 1)
+abline(h = -3, lwd = 1)
+
+
+
+
+Sub<-read.csv("C:\\Users\\kirkm\\Desktop\\Marks Folder\\WCRC\\Watershed Monitoring Network\\Caldwell Creek\\Brody Project\\Manuscript\\Analyses\\Subwatershed Caldwell Dataset.csv", header=TRUE, sep=",")
+head(Sub)
+
+#Function for adding SE bars to the graph
+error.bar <- function(x, y, upper, lower=upper, length=0.1,...){
+  arrows(x,y+upper, x, y-lower, angle=90, code=3, length=length, ...)
+}
+
+
+par(mfrow = c(2, 2))
+zeb_barplot <- barplot(Sub$Forest.Change, beside=T , legend.text=T,col=c("green") , ylim=c(-6,10) , ylab="Forest Change from 01-21 (%)", names.arg=c("EB","FSF1","FSF8","Main Lower","Main MidLow", "Main MidUp", "Main Upper", "MB", "Porky", "SH", "WB Lower", "WB Upper"), las = 2)
+error.bar(zeb_barplot, Sub$Forest.Change, Sub$Forest.2SE)
+abline(h = 0, lwd = 1)
+abline(h = -5, lwd = 1)
+
+zebc_barplot <- barplot(Sub$Ag.Change, beside=T , legend.text=T,col=c("orange") , ylim=c(-10,8) , ylab="Agricultural Change from 01-21 (%)", names.arg=c("EB","FSF1","FSF8","Main Lower","Main MidLow", "Main MidUp", "Main Upper", "MB", "Porky", "SH", "WB Lower", "WB Upper"), las = 2)
+error.bar(zebc_barplot, Sub$Ag.Change, Sub$Ag.2SE)
+abline(h = 0, lwd = 1)
+abline(h = -10, lwd = 1)
+
+zebcd_barplot <- barplot(Sub$Dev.Change, beside=T , legend.text=T,col=c("red") , ylim=c(-0.2, 1) , ylab="Development Change from 01-21 (%)", names.arg=c("EB","FSF1","FSF8","Main Lower","Main MidLow", "Main MidUp", "Main Upper", "MB", "Porky", "SH", "WB Lower", "WB Upper"), las = 2)
+error.bar(zebcd_barplot, Sub$Dev.Change, Sub$Dev.2SE)
+abline(h = 0, lwd = 1)
+abline(h = -0.2, lwd = 1)
+
+zebcde_barplot <- barplot(Sub$Wetland.Change, beside=T , legend.text=T,col=c("blue") , ylim=c(-1, 1) , ylab="Wetland Change from 01-21 (%)", names.arg=c("EB","FSF1","FSF8","Main Lower","Main MidLow", "Main MidUp", "Main Upper", "MB", "Porky", "SH", "WB Lower", "WB Upper"), las = 2)
+error.bar(zebcde_barplot, Sub$Wetland.Change, Sub$Wetland.2SE)
+abline(h = 0, lwd = 1)
+abline(h = -1, lwd = 1)
+
+#Differences across stream size classes?
+summary(aov(Forest.Change ~ Size, data = Sub))
+summary(aov(Ag.Change ~ Size, data = Sub))
+summary(aov(Dev.Change ~ Size, data = Sub))
+TukeyHSD(aov(Dev.Change ~ Size, data = Sub))
+summary(aov(Wetland.Change ~ Size, data = Sub))
+
+
+
+
+
+
+
+
+
+
